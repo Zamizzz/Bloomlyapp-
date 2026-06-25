@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bloomly</title>
+
+<style>
+:root{
+  --purple:#b28dff;
+  --bg:#f7f7fb;
+}
+
+body{
+  margin:0;
+  font-family:-apple-system, Arial;
+  background:var(--bg);
+  color:#111;
+}
+
+header{
+  background:var(--purple);
+  color:white;
+  padding:12px;
+  display:flex;
+  justify-content:space-between;
+}
+
+.card{
+  background:white;
+  margin:10px;
+  padding:12px;
+  border-radius:14px;
+  box-shadow:0 4px 12px rgba(0,0,0,0.08);
+}
+
+button{
+  padding:10px;
+  margin:4px;
+  border:none;
+  border-radius:12px;
+  background:var(--purple);
+  color:white;
+  font-weight:bold;
+}
+
+textarea{
+  width:95%;
+  border-radius:10px;
+  padding:8px;
+}
+
+.modeBtn{
+  width:48%;
+}
+
+.hidden{display:none;}
+
+@keyframes pop{
+  from{transform:scale(0.95);opacity:0;}
+  to{transform:scale(1);opacity:1;}
+}
+
+.card{animation:pop 0.2s ease;}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div>🌸 Bloomly</div>
+  <div>💰 <span id="hit">0</span> HIT</div>
+</header>
+
+<!-- MODE SELECT -->
+<div class="card">
+  <button class="modeBtn" onclick="setMode('quiz')">📘 Study Mode</button>
+  <button class="modeBtn" onclick="setMode('jeopardy')">🎮 Jeopardy Mode</button>
+</div>
+
+<!-- INPUT -->
+<div class="card">
+  <textarea id="input" placeholder="Paste notes or Jeopardy PDF text here..."></textarea>
+  <button onclick="generate()">Generate</button>
+</div>
+
+<!-- QUIZ AREA -->
+<div id="quiz" class="card"></div>
+
+<!-- JEOPARDY BOARD -->
+<div id="jeopardy" class="card hidden"></div>
+
+<script>
+
+let mode="quiz";
+let questions=[];
+let i=0;
+let hit=0;
+
+/* ---------------- MODE ---------------- */
+function setMode(m){
+  mode=m;
+  document.getElementById("quiz").classList.toggle("hidden", m!=="quiz");
+  document.getElementById("jeopardy").classList.toggle("hidden", m!=="jeopardy");
+}
+
+/* ---------------- GENERATE ---------------- */
+function generate(){
+  let text=document.getElementById("input").value;
+
+  if(mode==="quiz"){
+    questions=makeQuiz(text);
+    i=0;
+    showQuiz();
+  }
+
+  if(mode==="jeopardy"){
+    buildJeopardy(text);
+  }
+}
+
+/* ---------------- QUIZ MODE ---------------- */
+function makeQuiz(text){
+  return text.split(".")
+  .filter(x=>x.length>30)
+  .map(x=>({
+    q:"What does this mean?",
+    a:x,
+    options:shuffle([x,"Wrong","Partially","Not correct"])
+  }));
+}
+
+function showQuiz(){
+  if(i>=questions.length){
+    return document.getElementById("quiz").innerHTML="<h3>Done 🌸</h3>";
+  }
+
+  let q=questions[i];
+
+  document.getElementById("quiz").innerHTML=`
+    <h3>${q.q}</h3>
+    ${q.options.map(o=>`
+      <button onclick="answer('${o}','${q.a}')">${o}</button>
+    `).join("")}
+  `;
+}
+
+function answer(sel,cor){
+  if(sel===cor) hit+=5;
+  i++;
+  showQuiz();
+  updateHit();
+}
+
+/* ---------------- JEOPARDY MODE ---------------- */
+/*
+  PLACEHOLDER ENGINE:
+  (This is where your PDFs will be inserted later)
+*/
+function buildJeopardy(text){
+
+  let categories={
+    "Round 1":[],
+    "Round 2":[],
+    "Final": []
+  };
+
+  let lines=text.split(".").filter(l=>l.length>40);
+
+  lines.forEach((l,i)=>{
+    let category = i%2===0 ? "Round 1":"Round 2";
+    categories[category].push({
+      q:"Jeopardy Question (from your PDF)",
+      a:l
+    });
+  });
+
+  renderJeopardy(categories);
+}
+
+function renderJeopardy(cats){
+  let html="";
+
+  for(let c in cats){
+    html+=`<h3>${c}</h3>`;
+
+    cats[c].forEach(item=>{
+      html+=`
+        <div>
+          <b>${item.q}</b><br>
+          <small>${item.a}</small>
+        </div><br>
+      `;
+    });
+  }
+
+  document.getElementById("jeopardy").innerHTML=html;
+}
+
+/* ---------------- UTILS ---------------- */
+function updateHit(){
+  document.getElementById("hit").innerText=hit;
+}
+
+function shuffle(a){return a.sort(()=>Math.random()-0.5);}
+
+</script>
+
+</body>
+</html>
